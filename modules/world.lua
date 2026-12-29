@@ -40,6 +40,54 @@ function M.new(opts)
     return self.pools:flush()
   end
 
+  function world:each(kind, fn)
+    return self.pools:each(kind, fn)
+  end
+
+  function world:count(kind)
+    return self.pools:count(kind)
+  end
+
+  function world:clear(kind)
+    self.pools:clear(kind)
+    if not kind or kind == "particle" then
+      self.particles.clear()
+    end
+  end
+
+  function world:clear_bullets(team_or_kind, on_clear)
+    local kind = team_or_kind
+    if team_or_kind == "enemy" then
+      kind = "ebullet"
+    elseif team_or_kind == "player" then
+      kind = "pbullet"
+    end
+    local cleared = 0
+    local function clear_pool(k)
+      self.pools:each(k, function(b)
+        if on_clear then on_clear(b.x, b.y, b) end
+        self.pools:kill(b)
+        cleared = cleared + 1
+      end)
+    end
+    if kind then
+      clear_pool(kind)
+    else
+      clear_pool("pbullet")
+      clear_pool("ebullet")
+    end
+    self.pools:flush()
+    return cleared
+  end
+
+  function world:emit(spec_or_name, x, y, overrides)
+    return self.particles.emit(spec_or_name, x, y, overrides)
+  end
+
+  function world:shake(magnitude, duration)
+    return self.camera.shake(magnitude, duration)
+  end
+
   function world:fire(spec, emitter_state)
     return bullets_mod.fire(self.pools, spec, emitter_state)
   end

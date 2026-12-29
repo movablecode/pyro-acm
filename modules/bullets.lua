@@ -21,6 +21,7 @@ local function spawn_one(pools, kind, x, y, angle_rad, speed, spec)
     dmg = spec.dmg or 1,
     ttl = spec.ttl or 10,
     sprite_id = spec.sprite_id,
+    color = spec.color,
     layer = spec.layer or 30,
     tag = spec.tag,
     blend = spec.blend,

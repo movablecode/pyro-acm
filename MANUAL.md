@@ -45,9 +45,18 @@ Pure-Lua serialized table saved via `pyro.fs` (or `io` fallback). Uses temp-file
 - `save.load()`, `save.submit_score(name, score, stage, date) -> is_ranked, rank`, `save.flush()`.
 
 ## 9. World Coordinator (`acm.world`)
-`world:update(dt, rng)` runs in deterministic order:
+Convenience methods on `world`:
+- `world:spawn(kind, def)`, `world:kill(ent)`, `world:flush()`
+- `world:each(kind, fn)`, `world:count(kind)`, `world:clear(kind?)` (clears `particles` when `kind` is `nil` or `"particle"`)
+- `world:clear_bullets(team_or_kind?, on_clear?)` (`"enemy"` → `"ebullet"`, `"player"` → `"pbullet"`)
+- `world:fire(spec, emitter_state?)` (supports optional `color`, `angle_deg`, `phase_step_deg`, `spin`)
+- `world:emit(spec_or_name, x, y, overrides?)`, `world:shake(magnitude, duration)`
+
+`world:update(dt, rng?)` runs in deterministic order:
 1. Non-bullet entity kinematics, behaviors, and animation updates
-2. Bullet pool update & bounds culling
-3. Particles, map scrolling, and camera update
+2. Bullet pool update & bounds culling (uses `world.w`, `world.h`)
+3. Particles, map scrolling, and camera update (`rng` is optional PRNG function)
 4. Collision resolution
 5. Deferred pool `flush()`
+
+> Note: Particles live in the dedicated ring buffer `world.particles` (`world.particles.each(fn)` / `world.particles.draw(gfx)`), not inside `world.pools`. Persistence is exposed on `game.storage` (`save.load()`, `save.submit_score(...)`, `save.flush()`).

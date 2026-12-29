@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1] - 2026-12-29
+### Added
+- `modules/world.lua`: generic convenience delegates (`each`, `count`, `clear`, `clear_bullets`, `emit`, `shake`) for cleaner game code without bypassing pools/particles/camera.
+- `modules/bullets.lua`: preserve optional `color` field on spawned bullet entities.
+- `README.md` / `MANUAL.md`: added plugin install/run instructions and exact `world` / `particles` / `storage` API contract notes.
+- `tests/run_all.lua`: added assertions covering the new `world` convenience delegates.
+
 ## [0.1.0] - 2026-12-29
 ### Added
 - Initial `movablecode/pyro-acm` pure-Lua arcade middleware for `pyro.game`.

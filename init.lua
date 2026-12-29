@@ -12,7 +12,7 @@ local save      = require("modules.save")
 local world     = require("modules.world")
 
 local M = {
-  VERSION   = "0.1.0",
+  VERSION   = "0.1.1",
   entity    = entity,
   anim      = anim,
   collision = collision,

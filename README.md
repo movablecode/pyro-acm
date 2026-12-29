@@ -15,10 +15,16 @@
 | `modules/save.lua` | Lightweight versioned persistence (highscores, settings, unlocks) via `pyro.fs` with atomic write & fail-open load |
 | `modules/world.lua` | Coordinator joining pools, behaviors, anim, collision, bullets, particles, map, and camera |
 
-## Quick Start
+## Install & Run
+### As a Pyro Plugin
+Place `pyro-acm` in your Pyro plugins directory (e.g. `~/.config/pyro/plugins/acm` or packaged `.pak`). Other game plugins can then load it via `require("acm")`.
+
+### Quick Start
 ```lua
 local acm = require("acm")
 local game = acm.new({ w = 640, h = 480, scale = 2, fps = 60, backend = "gpu" })
+-- Access subsystems: game.world, game.scenes, game.storage
+-- World helpers: world:spawn/kill/flush/each/count/clear/clear_bullets/fire/emit/shake/update
 ```
 
 See [MANUAL.md](MANUAL.md) for the full API reference.
@@ -26,6 +32,7 @@ See [MANUAL.md](MANUAL.md) for the full API reference.
 ## Tests (Headless)
 ```bash
 luajit tests/run_all.lua
+lua5.1 tests/run_all.lua
 ```
 
 ## License

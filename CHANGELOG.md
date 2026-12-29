@@ -2,7 +2,7 @@
 
 ## [0.1.0] - 2026-12-29
 ### Added
-- Initial `movablecode/acm` pure-Lua arcade middleware for `pyro.game`.
+- Initial `movablecode/pyro-acm` pure-Lua arcade middleware for `pyro.game`.
 - `modules/entity.lua`: flat entity tables, kind-based pools (`pbullet=256`, `ebullet=1024`, `enemy=128`, `pickup=64`, `particle=512`), deferred kill flush, overflow policies, behavior registry.
 - `modules/anim.lua`: data-driven sprite sheet slicing and `die > hit > move > idle` FSM.
 - `modules/collision.lua`: `circle`/`aabb`/`circle↔aabb`, bitmask groups, uniform grid broadphase with direct fast-path, swept substep tunneling prevention.

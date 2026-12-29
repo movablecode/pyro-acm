@@ -1,4 +1,4 @@
-# ACM Manual (v0.1.0)
+# ACM Manual (v0.1.1)
 
 ## 1. Entity Pools (`acm.entity`)
 Default capacities:
@@ -60,3 +60,21 @@ Convenience methods on `world`:
 5. Deferred pool `flush()`
 
 > Note: Particles live in the dedicated ring buffer `world.particles` (`world.particles.each(fn)` / `world.particles.draw(gfx)`), not inside `world.pools`. Persistence is exposed on `game.storage` (`save.load()`, `save.submit_score(...)`, `save.flush()`).
+
+## 10. Minimal Working Example (v0.1.1)
+Avoid draft names from early design notes (`arc.*`, `game.save`, `game.new_world`, `world:update(dt, bounds)`). Use the exact v0.1.1 contract:
+- `game = acm.new({ w, h, scale, fps, backend, pools, save })` → `game.world`, `game.scenes`, `game.storage`, `game.run()`
+- `world:fire({ kind = "ebullet", pattern = "aimed"|"fan"|"ring"|"spiral"|"wave", angle_deg, phase_step_deg, spin, color, ... }, emitter_state?)`
+- `world:update(dt, rng?)` (bounds come from `world.w`, `world.h`; 2nd argument is an optional PRNG function, not a bounds table)
+- `world.particles.each(fn)` / `world.particles.draw(gfx)` for particle rendering
+- `game.storage.load()` / `game.storage.submit_score(name, score, stage, date)` / `game.storage.flush()`
+
+```lua
+local acm = require("acm")
+local game = acm.new({ w = 640, h = 480, pools = { ebullet = 1024 } })
+local w = game.world
+local boss = w:spawn("enemy", { x = 320, y = 100, r = 20, hp = 50 })
+w:fire({ kind = "ebullet", pattern = "ring", x = boss.x, y = boss.y, count = 16, speed = 120, color = 0xFFFF6B6B })
+w:update(1 / 60)
+assert(w:count("ebullet") == 16)
+```

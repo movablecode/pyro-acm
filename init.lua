@@ -13,7 +13,7 @@ local world        = require("modules.world")
 local debug_output = require("modules.debug_output")
 
 local M = {
-  VERSION      = "0.1.3",
+  VERSION      = "0.1.4",
   entity       = entity,
   anim         = anim,
   collision    = collision,
@@ -59,17 +59,15 @@ function M.new(opts)
     assert(pyro and pyro.game and type(pyro.game.start) == "function",
       "pyro.game.start is unavailable (use headless scenes.frame / world:update in tests)")
 
-    -- Open read-only "Debug Output" Workarea TUI tab (fail-open, disabled via opts.debug_output = false)
+    -- Open Pyro's core Debug Output tab (fail-open, disabled via opts.debug_output = false)
     if dbg.enabled then
       dbg:open()
-      dbg:wrap_print()
       dbg:info(string.format(
         "ACM v%s starting: title=%q %dx%d scale=%s fps=%s backend=%s",
         M.VERSION, tostring(inst.title), inst.w, inst.h,
         tostring(inst.scale), tostring(inst.fps), tostring(inst.backend)
       ))
       dbg:info("calling pyro.game.start(...)")
-      dbg:flush()
     end
 
     local ok, ret = pcall(pyro.game.start, {

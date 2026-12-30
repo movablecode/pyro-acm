@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.4] - 2026-12-30
+### Changed
+- `modules/debug_output.lua`: removed the self-rendered Workarea TUI debug tab (`pyro.tui.open`, `pyro.term.write`, ANSI renderer, `_G.print` wrapper, `pyro.log` tail poller). Now uses **only** Pyro's core Debug Output API (`pyro.debug_output.open({ title = ... })` and `pyro.debug_output.log(level, msg)`), silently no-oping on older Pyro builds.
+- `pyro-plugin.moon`: bumped `min_pyro` to `"0.9.13"` (first release with `pyro.debug_output.open({ title })` + `pyro.debug_output.log`).
+- Normalized `"err"` → `"error"` and `"scene"` → `"info"` when forwarding to `pyro.debug_output.log`.
+
 ## [0.1.3] - 2026-12-30
 ### Fixed
 - `modules/debug_output.lua`: in delegation mode (`pyro.debug_output` present), if `pyro.debug_output.log(level, msg)` is unavailable, `dbg:info`/`warn`/`error`/`scene`/`log` now fall back to printing `[ACM][LEVEL] msg` via the unwrapped `orig_print`/`_G.print` so logs still appear in the core Debug Output tab without recursing.

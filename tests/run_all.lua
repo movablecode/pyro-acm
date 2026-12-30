@@ -287,114 +287,10 @@ test("world: integrated update handles 1000+ bullets cleanly", function()
   assert_eq(w.particles.active_count, 0)
 end)
 
--- 10. Debug Output Workarea TUI tab (v0.1.2)
-test("debug_output: ring buffer cap, print wrap/unwrap, dirty-only flush, pyro.log tail", function()
-  local writes = {}
-  local opened_opts = nil
+-- 10. Debug Output core-only wrapper (v0.1.4)
+test("debug_output: uses core pyro.debug_output.open({title})/log and normalizes levels", function()
   local prev_pyro = _G.pyro
-  _G.pyro = {
-    tui = {
-      open = function(opts)
-        opened_opts = opts
-        return 42
-      end,
-    },
-    term = {
-      write = function(tid, data)
-        writes[#writes + 1] = { tid = tid, data = data }
-      end,
-    },
-    fs = {
-      read = function(p)
-        if p == "/mock/pyro.log" then
-          return "line1\nline2\nline3\nadapter=gpu\n"
-        end
-        return nil
-      end,
-    },
-  }
-
-  local dbg = acm.debug_output.new({
-    max_lines = 12,
-    tail_lines = 2,
-    tail_interval = 1.0,
-    log_path = "/mock/pyro.log",
-  })
-  assert_eq(dbg:open(), true)
-  assert_eq(opened_opts.kind, "workarea")
-  assert_eq(opened_opts.title, "Debug Output")
-  assert_eq(opened_opts.confirm_close, false)
-  assert_eq(dbg.tab_id, 42)
-  assert_eq(dbg.flush_count, 1)
-
-  -- Unchanged tick must NOT rewrite (zero 60fps overhead)
-  assert_eq(dbg:tick(0.016), false)
-  assert_eq(dbg.flush_count, 1)
-
-  -- Ring buffer caps at max_lines
-  for i = 1, 20 do dbg:info("msg-" .. i) end
-  assert_eq(dbg:line_count(), 12)
-  local list = dbg:lines()
-  assert(list[1].text:find("msg%-9"), "oldest retained should be msg-9, got " .. list[1].text)
-  assert(list[12].text:find("msg%-20"), "newest should be msg-20, got " .. list[12].text)
-
-  -- Wrap & unwrap print
-  local orig_print = _G.print
-  assert_eq(dbg:wrap_print(), true)
-  dbg:log("err", "boom-red")
-  assert_eq(dbg:flush(), true)
-  assert_eq(dbg.flush_count, 2)
-  local rendered = writes[#writes].data
-  assert(rendered:find("boom%-red"), "rendered output should include error text")
-  assert(rendered:find("\27%[1;31m"), "error line should use ANSI red")
-  assert(rendered:find("adapter=gpu"), "rendered output should include pyro.log tail")
-  assert(rendered:find("line3"), "tail_lines=2 should include line3")
-  assert_eq(rendered:find("line1"), nil, "tail_lines=2 should exclude line1")
-
-  -- Deduplicated error_once prevents 60Hz spam
-  dbg:error_once("dup-err")
-  dbg:error_once("dup-err")
-  local dup_hits = 0
-  for _, e in ipairs(dbg:lines()) do
-    if e.text:find("dup%-err") then dup_hits = dup_hits + 1 end
-  end
-  assert_eq(dup_hits, 1)
-
-  dbg:close()
-  assert_eq(_G.print, orig_print, "close() must restore original _G.print")
-  _G.pyro = prev_pyro
-end)
-
-test("debug_output: missing pyro.log fallback & opt-out (debug_output = false)", function()
-  local prev_pyro = _G.pyro
-  local open_calls = 0
-  _G.pyro = {
-    tui = { open = function() open_calls = open_calls + 1; return 99 end },
-    term = { write = function() end },
-  }
-
-  local dbg_missing = acm.debug_output.new({ log_path = "/nonexistent/pyro.log" })
-  dbg_missing:refresh_tail(true)
-  local ansi = dbg_missing:render_ansi()
-  assert(ansi:find("pyro.log 없음"), "missing log should render fallback notice")
-
-  local dbg_off = acm.debug_output.new({ debug_output = false })
-  assert_eq(dbg_off:open(), false)
-  assert_eq(open_calls, 0, "opt-out must not open tab")
-  dbg_off:info("ignored")
-  assert_eq(dbg_off:line_count(), 0)
-  _G.pyro = prev_pyro
-end)
-
-test("debug_output: delegates to pyro.debug_output API when available (v0.9.12+)", function()
-  local prev_pyro = _G.pyro
-  local prev_print = _G.print
-  local core_opened, core_open_arg, core_logs, tui_opened, orig_printed = 0, nil, {}, 0, {}
-  _G.print = function(...)
-    local parts = {}
-    for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
-    orig_printed[#orig_printed + 1] = table.concat(parts, "\t")
-  end
+  local core_opened, core_open_arg, core_logs, tui_opened = 0, nil, {}, 0
   _G.pyro = {
     debug_output = {
       open = function(opts) core_opened = core_opened + 1; core_open_arg = opts; return true end,
@@ -403,70 +299,69 @@ test("debug_output: delegates to pyro.debug_output API when available (v0.9.12+)
     tui = { open = function() tui_opened = tui_opened + 1; return 1 end },
   }
 
-  local dbg = acm.debug_output.new({ debug_output_title = "Custom Debug" })
+  local dbg = acm.debug_output.new({ debug_output_title = "Custom Debug", max_lines = 12 })
   assert_eq(dbg:open(), true)
   assert_eq(core_opened, 1)
   assert_eq(core_open_arg.title, "Custom Debug")
-  assert_eq(tui_opened, 0, "must not open duplicate Workarea tab when core API exists")
-  dbg:wrap_print()
+  assert_eq(tui_opened, 0, "must never open a Workarea TUI tab")
+
   dbg:info("hello-core")
   dbg:warn("warn-core")
+  dbg:scene("go: stage")
+  dbg:log("err", "err-short")
   dbg:error("err-core")
-  print("once-only")
-  dbg:unwrap_print()
-  assert_eq(#core_logs, 3, "print() must not duplicate via pyro.debug_output.log in delegation mode")
+  assert_eq(#core_logs, 5)
   assert_eq(core_logs[1].lvl, "info")
   assert_eq(core_logs[1].msg, "hello-core")
   assert_eq(core_logs[2].lvl, "warn")
-  assert_eq(core_logs[3].lvl, "err")
-  assert_eq(#orig_printed, 1)
-  assert_eq(orig_printed[1], "once-only")
-  _G.print = prev_print
+  assert_eq(core_logs[3].lvl, "info", "scene maps to core info")
+  assert_eq(core_logs[4].lvl, "error", "err normalizes to core error")
+  assert_eq(core_logs[5].lvl, "error")
+
+  -- Deduplicated error_once prevents 60Hz spam
+  dbg:error_once("dup-err")
+  dbg:error_once("dup-err")
+  assert_eq(#core_logs, 6)
+
+  -- Ring buffer cap
+  for i = 1, 20 do dbg:info("msg-" .. i) end
+  assert_eq(dbg:line_count(), 12)
+  local list = dbg:lines()
+  assert(list[1].text:find("msg%-9"), "oldest retained should be msg-9")
+  assert(list[12].text:find("msg%-20"), "newest should be msg-20")
+
+  dbg:close()
+  assert_eq(dbg.core_open, false)
   _G.pyro = prev_pyro
 end)
 
-test("debug_output: delegation falls back to print() when pyro.debug_output.log is missing (no recursion)", function()
+test("debug_output: silently no-ops when core API absent or disabled (debug_output = false)", function()
   local prev_pyro = _G.pyro
-  local prev_print = _G.print
-  local printed = {}
-  local core_opened = 0
-  _G.print = function(...)
-    local parts = {}
-    for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
-    printed[#printed + 1] = table.concat(parts, "\t")
-  end
-  _G.pyro = {
-    -- Core ignores opts argument and does not expose .log()
-    debug_output = {
-      open = function() core_opened = core_opened + 1; return true end,
-    },
-  }
+  local tui_opened = 0
+  _G.pyro = { tui = { open = function() tui_opened = tui_opened + 1; return 99 end } }
 
   local dbg = acm.debug_output.new()
-  assert_eq(dbg:open(), true)
-  assert_eq(core_opened, 1)
-  dbg:wrap_print()
-  dbg:info("i-msg")
-  dbg:warn("w-msg")
-  dbg:error("e-msg")
-  print("user-print")
-  dbg:unwrap_print()
+  assert_eq(dbg:open(), false)
+  assert_eq(tui_opened, 0, "must not fall back to Workarea TUI")
+  dbg:info("buffered-only")
+  assert_eq(dbg:line_count(), 1)
 
-  assert_eq(#printed, 4, "expected 3 fallback logs + 1 user print")
-  assert_eq(printed[1], "[ACM][INFO] i-msg")
-  assert_eq(printed[2], "[ACM][WARN] w-msg")
-  assert_eq(printed[3], "[ACM][ERR] e-msg")
-  assert_eq(printed[4], "user-print")
-
-  _G.print = prev_print
+  local dbg_off = acm.debug_output.new({ debug_output = false })
+  assert_eq(dbg_off:open(), false)
+  dbg_off:info("ignored")
+  assert_eq(dbg_off:line_count(), 0)
   _G.pyro = prev_pyro
 end)
 
-test("debug_output: inst.run() logs startup, scene transition, error, and fails open on tui error", function()
+test("debug_output: inst.run() logs startup, scene transition, error, and fails open on core error", function()
   local prev_pyro = _G.pyro
   local captured_opts = nil
+  local core_logs = {}
   _G.pyro = {
-    tui = { open = function() error("tui unavailable") end },
+    debug_output = {
+      open = function() error("core open error") end,
+      log = function(lvl, msg) core_logs[#core_logs + 1] = { lvl = lvl, msg = msg } end,
+    },
     game = {
       start = function(o)
         captured_opts = o
@@ -489,10 +384,11 @@ test("debug_output: inst.run() logs startup, scene transition, error, and fails 
   local all_text = {}
   for _, e in ipairs(inst.debug_output:lines()) do all_text[#all_text + 1] = e.text end
   local joined = table.concat(all_text, "\n")
-  assert(joined:find("ACM v0%.1%.3 starting"), "should log ACM version")
+  assert(joined:find("ACM v0%.1%.4 starting"), "should log ACM version")
   assert(joined:find("go: boot"), "should log scene transition")
   assert(joined:find("on_frame:.*render boom"), "should capture on_frame error")
   assert(joined:find("game window closed"), "should log close")
+  assert(#core_logs >= 4, "core log should receive lifecycle + transition + error entries")
   _G.pyro = prev_pyro
 end)
 

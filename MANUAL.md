@@ -80,34 +80,23 @@ assert(w:count("ebullet") == 16)
 ```
 
 
-## Debug Output Tab (`v0.1.2`)
+## Debug Output Tab (`v0.1.4`)
 
-Starting with `v0.1.2`, `inst.run()` automatically opens a read-only **"Debug Output"** Workarea TUI tab in the Pyro editor window (separate from the `pyro.game` window). It works out of the box on **Pyro v0.9.11** via `pyro.tui.open { kind = "workarea", ... }` + `pyro.term.write`, and automatically delegates to `pyro.debug_output` on **Pyro v0.9.12+** to avoid duplicate tabs.
+Starting with `v0.1.4`, ACM uses **only** Pyro's core **Debug Output** tab (`min_pyro: "0.9.13"`). The self-rendered Workarea TUI tab and `_G.print` wrapper from `v0.1.2`/`v0.1.3` have been removed so there is a single unified debug console across Pyro, ACM, and ADM.
 
-In delegation mode (`v0.1.3+`), `pyro.debug_output.open({ title = ... })` is called (safe whether the core accepts or ignores `opts`). Structured ACM logs (`info`/`warn`/`error`/`scene`) route to `pyro.debug_output.log(level, msg)` when available, or fall back to `[ACM][LEVEL] msg` via `print()` (using the unwrapped original `print` to prevent recursion).
-
-### What it displays
-- **ACM lifecycle logs:** ACM version, game options (`title`, `w`, `h`, `scale`, `fps`, `backend`), `pyro.game.start` call/return/error, and window close.
-- **Scene transitions:** `go` / `push` / `pop` events via `scene.on_transition`.
-- **Errors:** `pcall`-caught errors from `on_frame`, `on_key`, and `on_mouse`, highlighted in ANSI red (`on_frame` errors are deduplicated so 60 Hz loops never spam).
-- **`print(...)` capture:** Wrapped during `inst.run()` and cleanly restored when the game closes or the tab is closed.
-- **`pyro.log` tail:** Polls Pyro's diagnostic log once per second (last `16 KB` read, showing the last `20` lines):
-  - Windows: `%LOCALAPPDATA%\pyro\pyro.log`
-  - Linux: `$XDG_STATE_HOME/pyro/pyro.log` or `~/.local/state/pyro/pyro.log`
-  - macOS: `~/Library/Application Support/pyro/pyro.log`
-  - If unreadable/missing, displays `--- pyro.log 없음 ---`.
+- Calls `pyro.debug_output.open({ title = ... })` when `inst.run()` starts.
+- Forwards lifecycle logs (`ACM version`, options, `pyro.game.start` call/return/error, window close), scene transitions (`go`/`push`/`pop`), and `pcall`-caught runtime errors (`on_frame` deduplicated) to `pyro.debug_output.log(level, msg)`.
+- Level mapping to core API: `info`/`scene` → `"info"`, `warn` → `"warn"`, `err`/`error` → `"error"`, `print` → `"print"`.
+- On older Pyro builds without `pyro.debug_output`, calls silently no-op (`fail-open`).
 
 ### Options (`acm.new(opts)`)
 | Option | Default | Description |
 |---|---:|---|
-| `debug_output` | `true` | Set `false` to disable the tab and `print` capture completely |
-| `debug_output_title` | `"Debug Output"` | Tab title |
-| `debug_output_max_lines` | `500` | Ring-buffer line cap |
-| `debug_output_tail_lines` | `20` | Number of `pyro.log` tail lines shown |
-| `debug_output_tail_interval` | `1.0` | Seconds between `pyro.log` polls |
-| `debug_output_log_path` | auto | Explicit override path for `pyro.log` |
+| `debug_output` | `true` | Set `false` to disable core Debug Output calls completely |
+| `debug_output_title` | `"Debug Output"` | Title passed to `pyro.debug_output.open({ title })` |
+| `debug_output_max_lines` | `500` | In-memory ring-buffer cap (for headless inspection) |
 
-All TUI and filesystem calls are fail-open (`pcall`): if `pyro.tui.open`, `pyro.term.write`, or reading `pyro.log` fails, the game keeps running normally. Redraws are dirty-only (zero overhead when nothing changed).
+All `pyro.debug_output` calls are fail-open (`pcall`).
 
 
 ## Robust Code Checklist & Audit

@@ -388,22 +388,65 @@ end)
 
 test("debug_output: delegates to pyro.debug_output API when available (v0.9.12+)", function()
   local prev_pyro = _G.pyro
-  local core_opened, core_logs, tui_opened = 0, {}, 0
+  local core_opened, core_open_arg, core_logs, tui_opened = 0, nil, {}, 0
   _G.pyro = {
     debug_output = {
-      open = function() core_opened = core_opened + 1; return true end,
+      open = function(opts) core_opened = core_opened + 1; core_open_arg = opts; return true end,
       log = function(lvl, msg) core_logs[#core_logs + 1] = { lvl = lvl, msg = msg } end,
     },
     tui = { open = function() tui_opened = tui_opened + 1; return 1 end },
   }
 
+  local dbg = acm.debug_output.new({ debug_output_title = "Custom Debug" })
+  assert_eq(dbg:open(), true)
+  assert_eq(core_opened, 1)
+  assert_eq(core_open_arg.title, "Custom Debug")
+  assert_eq(tui_opened, 0, "must not open duplicate Workarea tab when core API exists")
+  dbg:info("hello-core")
+  dbg:warn("warn-core")
+  dbg:error("err-core")
+  assert_eq(#core_logs, 3)
+  assert_eq(core_logs[1].lvl, "info")
+  assert_eq(core_logs[1].msg, "hello-core")
+  assert_eq(core_logs[2].lvl, "warn")
+  assert_eq(core_logs[3].lvl, "err")
+  _G.pyro = prev_pyro
+end)
+
+test("debug_output: delegation falls back to print() when pyro.debug_output.log is missing (no recursion)", function()
+  local prev_pyro = _G.pyro
+  local prev_print = _G.print
+  local printed = {}
+  local core_opened = 0
+  _G.print = function(...)
+    local parts = {}
+    for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
+    printed[#printed + 1] = table.concat(parts, "\t")
+  end
+  _G.pyro = {
+    -- Core ignores opts argument and does not expose .log()
+    debug_output = {
+      open = function() core_opened = core_opened + 1; return true end,
+    },
+  }
+
   local dbg = acm.debug_output.new()
   assert_eq(dbg:open(), true)
   assert_eq(core_opened, 1)
-  assert_eq(tui_opened, 0, "must not open duplicate Workarea tab when core API exists")
-  dbg:info("hello-core")
-  assert_eq(#core_logs, 1)
-  assert_eq(core_logs[1].msg, "hello-core")
+  dbg:wrap_print()
+  dbg:info("i-msg")
+  dbg:warn("w-msg")
+  dbg:error("e-msg")
+  print("user-print")
+  dbg:unwrap_print()
+
+  assert_eq(#printed, 4, "expected 3 fallback logs + 1 user print")
+  assert_eq(printed[1], "[ACM][INFO] i-msg")
+  assert_eq(printed[2], "[ACM][WARN] w-msg")
+  assert_eq(printed[3], "[ACM][ERR] e-msg")
+  assert_eq(printed[4], "user-print")
+
+  _G.print = prev_print
   _G.pyro = prev_pyro
 end)
 
@@ -434,7 +477,7 @@ test("debug_output: inst.run() logs startup, scene transition, error, and fails 
   local all_text = {}
   for _, e in ipairs(inst.debug_output:lines()) do all_text[#all_text + 1] = e.text end
   local joined = table.concat(all_text, "\n")
-  assert(joined:find("ACM v0%.1%.2 starting"), "should log ACM version")
+  assert(joined:find("ACM v0%.1%.3 starting"), "should log ACM version")
   assert(joined:find("go: boot"), "should log scene transition")
   assert(joined:find("on_frame:.*render boom"), "should capture on_frame error")
   assert(joined:find("game window closed"), "should log close")

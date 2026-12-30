@@ -218,13 +218,28 @@ function M.new(opts)
     dbg.dirty = true
   end
 
+  local function emit_to_core(lvl, msg, allow_print_fallback)
+    if pyro and pyro.debug_output and type(pyro.debug_output.log) == "function" then
+      pcall(pyro.debug_output.log, lvl, msg)
+      return true
+    end
+    if allow_print_fallback then
+      local pfn = dbg.orig_print or _G.print
+      if type(pfn) == "function" then
+        pcall(pfn, string.format("[ACM][%s] %s", tostring(lvl):upper(), msg))
+        return true
+      end
+    end
+    return false
+  end
+
   function dbg:log(level, ...)
     if not self.enabled then return end
     local lvl = level or "info"
     local msg = format_args(...)
     push_line(lvl, msg)
-    if self.using_core_api and pyro and pyro.debug_output and type(pyro.debug_output.log) == "function" then
-      pcall(pyro.debug_output.log, lvl, msg)
+    if self.using_core_api then
+      emit_to_core(lvl, msg, true)
     end
   end
 
@@ -353,8 +368,10 @@ function M.new(opts)
     _G.print = function(...)
       local msg = format_args(...)
       push_line("print", msg)
-      if self.using_core_api and pyro and pyro.debug_output and type(pyro.debug_output.log) == "function" then
-        pcall(pyro.debug_output.log, "print", msg)
+      if self.using_core_api then
+        -- When pyro.debug_output.log is missing, orig(...) already delivers the
+        -- line to stdout/core tab, so pass allow_print_fallback=false here.
+        emit_to_core("print", msg, false)
       end
       return orig(...)
     end

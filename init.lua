@@ -13,7 +13,7 @@ local world        = require("modules.world")
 local debug_output = require("modules.debug_output")
 
 local M = {
-  VERSION      = "0.1.2",
+  VERSION      = "0.1.3",
   entity       = entity,
   anim         = anim,
   collision    = collision,

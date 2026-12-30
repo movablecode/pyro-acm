@@ -84,6 +84,8 @@ assert(w:count("ebullet") == 16)
 
 Starting with `v0.1.2`, `inst.run()` automatically opens a read-only **"Debug Output"** Workarea TUI tab in the Pyro editor window (separate from the `pyro.game` window). It works out of the box on **Pyro v0.9.11** via `pyro.tui.open { kind = "workarea", ... }` + `pyro.term.write`, and automatically delegates to `pyro.debug_output` on **Pyro v0.9.12+** to avoid duplicate tabs.
 
+In delegation mode (`v0.1.3+`), `pyro.debug_output.open({ title = ... })` is called (safe whether the core accepts or ignores `opts`). Structured ACM logs (`info`/`warn`/`error`/`scene`) route to `pyro.debug_output.log(level, msg)` when available, or fall back to `[ACM][LEVEL] msg` via `print()` (using the unwrapped original `print` to prevent recursion).
+
 ### What it displays
 - **ACM lifecycle logs:** ACM version, game options (`title`, `w`, `h`, `scale`, `fps`, `backend`), `pyro.game.start` call/return/error, and window close.
 - **Scene transitions:** `go` / `push` / `pop` events via `scene.on_transition`.

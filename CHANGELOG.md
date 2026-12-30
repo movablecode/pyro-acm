@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.3] - 2026-12-30
+### Fixed
+- `modules/debug_output.lua`: in delegation mode (`pyro.debug_output` present), if `pyro.debug_output.log(level, msg)` is unavailable, `dbg:info`/`warn`/`error`/`scene`/`log` now fall back to printing `[ACM][LEVEL] msg` via the unwrapped `orig_print`/`_G.print` so logs still appear in the core Debug Output tab without recursing.
+- `pyro.debug_output.open({ title = ... })` remains compatible whether the core API accepts or ignores the options table.
+
 ## [0.1.2] - 2026-12-30
 ### Added
 - `modules/debug_output.lua`: read-only **"Debug Output"** Workarea TUI tab opened automatically in the Pyro editor window when `inst.run()` starts (`pyro.tui.open { kind = "workarea", title = "Debug Output" }` + `pyro.term.write`).

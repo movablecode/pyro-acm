@@ -13,7 +13,7 @@ local world        = require("modules.world")
 local debug_output = require("modules.debug_output")
 
 local M = {
-  VERSION      = "0.1.4",
+  VERSION      = "0.1.5",
   entity       = entity,
   anim         = anim,
   collision    = collision,
@@ -102,7 +102,7 @@ function M.new(opts)
         end
       end,
       on_close = function()
-        dbg:info("game window closed")
+        dbg:info("game closed")
         dbg:close()
       end,
     })

@@ -384,10 +384,15 @@ test("debug_output: inst.run() logs startup, scene transition, error, and fails 
   local all_text = {}
   for _, e in ipairs(inst.debug_output:lines()) do all_text[#all_text + 1] = e.text end
   local joined = table.concat(all_text, "\n")
-  assert(joined:find("ACM v0%.1%.4 starting"), "should log ACM version")
+  assert(joined:find("ACM v0%.1%.5 starting"), "should log ACM version")
   assert(joined:find("go: boot"), "should log scene transition")
   assert(joined:find("on_frame:.*render boom"), "should capture on_frame error")
-  assert(joined:find("game window closed"), "should log close")
+  assert(joined:find("game closed"), "should log close")
+  local saw_close = false
+  for _, e in ipairs(core_logs) do
+    if e.lvl == "info" and e.msg == "game closed" then saw_close = true end
+  end
+  assert(saw_close, "on_close must emit (\"info\", \"game closed\") to core debug_output.log")
   assert(#core_logs >= 4, "core log should receive lifecycle + transition + error entries")
   _G.pyro = prev_pyro
 end)

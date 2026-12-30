@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.5] - 2026-12-30
+### Changed
+- `init.lua`: log `"game closed"` via `pyro.debug_output.log("info", "game closed")` in `on_close`.
+- `tests/run_all.lua`: verify `on_close` emits `("info", "game closed")` to `pyro.debug_output.log`.
+
 ## [0.1.4] - 2026-12-30
 ### Changed
 - `modules/debug_output.lua`: removed the self-rendered Workarea TUI debug tab (`pyro.tui.open`, `pyro.term.write`, ANSI renderer, `_G.print` wrapper, `pyro.log` tail poller). Now uses **only** Pyro's core Debug Output API (`pyro.debug_output.open({ title = ... })` and `pyro.debug_output.log(level, msg)`), silently no-oping on older Pyro builds.

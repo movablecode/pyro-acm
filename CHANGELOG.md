@@ -3,6 +3,7 @@
 ## [0.1.3] - 2026-12-30
 ### Fixed
 - `modules/debug_output.lua`: in delegation mode (`pyro.debug_output` present), if `pyro.debug_output.log(level, msg)` is unavailable, `dbg:info`/`warn`/`error`/`scene`/`log` now fall back to printing `[ACM][LEVEL] msg` via the unwrapped `orig_print`/`_G.print` so logs still appear in the core Debug Output tab without recursing.
+- `modules/debug_output.lua`: in delegation mode, the `_G.print` wrapper no longer calls `pyro.debug_output.log("print", ...)` before `orig(...)` so `print()` is not duplicated in Pyro v0.9.13+ `ConsoleLog`.
 - `pyro.debug_output.open({ title = ... })` remains compatible whether the core API accepts or ignores the options table.
 
 ## [0.1.2] - 2026-12-30

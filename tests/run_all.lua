@@ -388,7 +388,13 @@ end)
 
 test("debug_output: delegates to pyro.debug_output API when available (v0.9.12+)", function()
   local prev_pyro = _G.pyro
-  local core_opened, core_open_arg, core_logs, tui_opened = 0, nil, {}, 0
+  local prev_print = _G.print
+  local core_opened, core_open_arg, core_logs, tui_opened, orig_printed = 0, nil, {}, 0, {}
+  _G.print = function(...)
+    local parts = {}
+    for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
+    orig_printed[#orig_printed + 1] = table.concat(parts, "\t")
+  end
   _G.pyro = {
     debug_output = {
       open = function(opts) core_opened = core_opened + 1; core_open_arg = opts; return true end,
@@ -402,14 +408,20 @@ test("debug_output: delegates to pyro.debug_output API when available (v0.9.12+)
   assert_eq(core_opened, 1)
   assert_eq(core_open_arg.title, "Custom Debug")
   assert_eq(tui_opened, 0, "must not open duplicate Workarea tab when core API exists")
+  dbg:wrap_print()
   dbg:info("hello-core")
   dbg:warn("warn-core")
   dbg:error("err-core")
-  assert_eq(#core_logs, 3)
+  print("once-only")
+  dbg:unwrap_print()
+  assert_eq(#core_logs, 3, "print() must not duplicate via pyro.debug_output.log in delegation mode")
   assert_eq(core_logs[1].lvl, "info")
   assert_eq(core_logs[1].msg, "hello-core")
   assert_eq(core_logs[2].lvl, "warn")
   assert_eq(core_logs[3].lvl, "err")
+  assert_eq(#orig_printed, 1)
+  assert_eq(orig_printed[1], "once-only")
+  _G.print = prev_print
   _G.pyro = prev_pyro
 end)
 

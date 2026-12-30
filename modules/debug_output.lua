@@ -368,11 +368,8 @@ function M.new(opts)
     _G.print = function(...)
       local msg = format_args(...)
       push_line("print", msg)
-      if self.using_core_api then
-        -- When pyro.debug_output.log is missing, orig(...) already delivers the
-        -- line to stdout/core tab, so pass allow_print_fallback=false here.
-        emit_to_core("print", msg, false)
-      end
+      -- In delegation mode, orig(...) already writes to the core Debug Output
+      -- tab (ConsoleLog), so calling pyro.debug_output.log here would duplicate it.
       return orig(...)
     end
     self.print_wrapped = true

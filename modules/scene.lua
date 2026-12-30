@@ -13,6 +13,7 @@ function M.new_manager(opts)
     max_steps = opts.max_steps or 4,
     accum = 0,
     steps_last = 0,
+    on_transition = opts.on_transition,
   }
 
   function mgr.register(name, scene)
@@ -36,6 +37,7 @@ function M.new_manager(opts)
 
   function mgr.go(name, ctx)
     local next_s = assert(mgr.registry[name], "unknown scene: " .. tostring(name))
+    local prev_name = mgr.current_name()
     for i = #mgr.stack, 1, -1 do
       local old = mgr.stack[i]
       if old.exit then old:exit() end
@@ -44,6 +46,7 @@ function M.new_manager(opts)
     next_s._name = name
     mgr.stack[1] = next_s
     mgr.accum = 0
+    if mgr.on_transition then pcall(mgr.on_transition, "go", name, prev_name) end
     if next_s.enter then next_s:enter(ctx) end
     return next_s
   end
@@ -51,9 +54,11 @@ function M.new_manager(opts)
   function mgr.push(name, ctx)
     local next_s = assert(mgr.registry[name], "unknown scene: " .. tostring(name))
     local prev = mgr.stack[#mgr.stack]
+    local prev_name = prev and prev._name or nil
     if prev and prev.pause then prev:pause() end
     next_s._name = name
     mgr.stack[#mgr.stack + 1] = next_s
+    if mgr.on_transition then pcall(mgr.on_transition, "push", name, prev_name) end
     if next_s.enter then next_s:enter(ctx) end
     return next_s
   end
@@ -61,9 +66,12 @@ function M.new_manager(opts)
   function mgr.pop()
     if #mgr.stack == 0 then return nil end
     local old = mgr.stack[#mgr.stack]
+    local old_name = old and old._name or nil
     mgr.stack[#mgr.stack] = nil
     if old.exit then old:exit() end
     local top = mgr.stack[#mgr.stack]
+    local top_name = top and top._name or nil
+    if mgr.on_transition then pcall(mgr.on_transition, "pop", top_name, old_name) end
     if top and top.resume then top:resume() end
     return old
   end

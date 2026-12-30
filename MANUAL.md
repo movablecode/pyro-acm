@@ -78,3 +78,31 @@ w:fire({ kind = "ebullet", pattern = "ring", x = boss.x, y = boss.y, count = 16,
 w:update(1 / 60)
 assert(w:count("ebullet") == 16)
 ```
+
+
+## Debug Output Tab (`v0.1.2`)
+
+Starting with `v0.1.2`, `inst.run()` automatically opens a read-only **"Debug Output"** Workarea TUI tab in the Pyro editor window (separate from the `pyro.game` window). It works out of the box on **Pyro v0.9.11** via `pyro.tui.open { kind = "workarea", ... }` + `pyro.term.write`, and automatically delegates to `pyro.debug_output` on **Pyro v0.9.12+** to avoid duplicate tabs.
+
+### What it displays
+- **ACM lifecycle logs:** ACM version, game options (`title`, `w`, `h`, `scale`, `fps`, `backend`), `pyro.game.start` call/return/error, and window close.
+- **Scene transitions:** `go` / `push` / `pop` events via `scene.on_transition`.
+- **Errors:** `pcall`-caught errors from `on_frame`, `on_key`, and `on_mouse`, highlighted in ANSI red (`on_frame` errors are deduplicated so 60 Hz loops never spam).
+- **`print(...)` capture:** Wrapped during `inst.run()` and cleanly restored when the game closes or the tab is closed.
+- **`pyro.log` tail:** Polls Pyro's diagnostic log once per second (last `16 KB` read, showing the last `20` lines):
+  - Windows: `%LOCALAPPDATA%\pyro\pyro.log`
+  - Linux: `$XDG_STATE_HOME/pyro/pyro.log` or `~/.local/state/pyro/pyro.log`
+  - macOS: `~/Library/Application Support/pyro/pyro.log`
+  - If unreadable/missing, displays `--- pyro.log 없음 ---`.
+
+### Options (`acm.new(opts)`)
+| Option | Default | Description |
+|---|---:|---|
+| `debug_output` | `true` | Set `false` to disable the tab and `print` capture completely |
+| `debug_output_title` | `"Debug Output"` | Tab title |
+| `debug_output_max_lines` | `500` | Ring-buffer line cap |
+| `debug_output_tail_lines` | `20` | Number of `pyro.log` tail lines shown |
+| `debug_output_tail_interval` | `1.0` | Seconds between `pyro.log` polls |
+| `debug_output_log_path` | auto | Explicit override path for `pyro.log` |
+
+All TUI and filesystem calls are fail-open (`pcall`): if `pyro.tui.open`, `pyro.term.write`, or reading `pyro.log` fails, the game keeps running normally. Redraws are dirty-only (zero overhead when nothing changed).

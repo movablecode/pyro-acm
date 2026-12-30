@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.2] - 2026-12-30
+### Added
+- `modules/debug_output.lua`: read-only **"Debug Output"** Workarea TUI tab opened automatically in the Pyro editor window when `inst.run()` starts (`pyro.tui.open { kind = "workarea", title = "Debug Output" }` + `pyro.term.write`).
+  - Logs ACM version, game options (`w/h/scale/fps/backend/title`), `pyro.game.start` call/return/errors, scene transitions, and `pcall`-caught runtime errors (highlighted in ANSI red with 60 Hz deduplication).
+  - Ring buffer (default `500` lines), dirty-only redraw (zero overhead when unchanged), throttled `pyro.log` tail reader (Windows `%LOCALAPPDATA%`, Linux `$XDG_STATE_HOME` / `~/.local/state`, macOS `~/Library/Application Support`; prints `pyro.log 없음` if missing).
+  - Optional `print(...)` capture restored cleanly on close.
+  - Opt-out via `opts.debug_output = false` (enabled by default).
+  - Delegates to `pyro.debug_output` automatically when running on Pyro v0.9.12+ to avoid duplicate tabs.
+  - All TUI/fs calls fail open (`pcall`) so a missing API or read error never interrupts gameplay.
+- `modules/scene.lua`: optional `on_transition(event, name, prev_name)` callback.
+- `MANUAL.md`: documented the Debug Output tab options and `pyro.log` tail behavior.
+- `tests/run_all.lua`: added unit tests covering ring buffer, dirty-only flush, `pyro.log` tail, `print` wrap/unwrap, Workarea TUI mock, `pyro.debug_output` delegation, and opt-out.
+
 ## [0.1.1] - 2026-12-29
 ### Added
 - `modules/world.lua`: generic convenience delegates (`each`, `count`, `clear`, `clear_bullets`, `emit`, `shake`) for cleaner game code without bypassing pools/particles/camera.

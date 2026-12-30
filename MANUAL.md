@@ -108,3 +108,27 @@ In delegation mode (`v0.1.3+`), `pyro.debug_output.open({ title = ... })` is cal
 | `debug_output_log_path` | auto | Explicit override path for `pyro.log` |
 
 All TUI and filesystem calls are fail-open (`pcall`): if `pyro.tui.open`, `pyro.term.write`, or reading `pyro.log` fails, the game keeps running normally. Redraws are dirty-only (zero overhead when nothing changed).
+
+
+## Robust Code Checklist & Audit
+
+ACM follows Pyro's cross-system **`docs/ROBUST_CODE.md`** principles: *no hardcoded limit, validation check, or environment difference should crash or freeze the game.*
+
+### Checklist (for ACM & games built on ACM)
+- [ ] **Fail-open optional features:** Wrap `pyro.tui`, `pyro.fs`, `pyro.sound`/`pyro.music`, and `io.open` calls in `pcall`.
+- [ ] **No hardcoded hardware/content limits:** Expose capacities/thresholds via `opts` with safe defaults (never assume a fixed screen/GPU/audio limit).
+- [ ] **Validate & clamp at one boundary:** Clamp `dt`, coordinates, color values, and pool sizes once at entry.
+- [ ] **Errors are data:** Prefer returning `false, err` over `error()`/`assert()` during live play; log to Debug Output (`dbg:error_once`).
+- [ ] **Avoid runtime `assert`/`error`:** Restrict `assert()` to explicit developer setup/registration errors.
+- [ ] **Bounded loops & fixed-size buffers:** Cap accumulator steps (`max_steps`), particle/log ring buffers, and pool sizes (`drop_new` / `overwrite_oldest`).
+
+### Code Audit Findings (v0.1.3) & Suggested Fixes
+| File:Line | Finding | Severity | Suggested Fix |
+|---|---|---|---|
+| `init.lua:59` | `assert(pyro and pyro.game ...)` throws inside `inst.run()`. | Low | Return `false, "pyro.game.start unavailable"` (or keep `assert` documented as caller contract). |
+| `init.lua:115` | `error(ret, 0)` re-throws `pyro.game.start` error after logging it. | Medium | Consider returning `false, ret` so host launchers can display the error gracefully. |
+| `modules/save.lua:95,117` | `io.open` calls are not wrapped in `pcall` (sandboxed/read-only fs). | Low | Wrap `io.open`/`write`/`close` in `pcall` and return `nil, err` consistently. |
+| `modules/scene.lua:39,55` | `assert(mgr.registry[name], "unknown scene: ...")` crashes on typo/missing scene during gameplay. | Medium | Return `nil, "unknown scene: ..."` and log via `on_transition`/Debug Output instead of crashing the frame loop. |
+| `modules/anim.lua:22-27,51-52` | Setup `assert()` calls (acceptable at load time, risky if data-pack driven). | Low | Optionally validate via a pack-load helper returning `false, err`. |
+| `modules/collision.lua:20`, `scene.lua:84`, `save.lua:167`, `anim.lua:124` | All 4 `while` loops are **strictly bounded** (halves ints, `max_steps=4`, pops tail, `step_dt > 0`). | OK | Keep current guards; add unit test if `step_dt` calculation changes. |
+| `modules/entity.lua:6-12`, `collision.lua:15`, `debug_output.lua:13-16` | Default capacities (`pbullet=256`, `ebullet=1024`, `particle=512`, `FAST_PATH_PAIR_LIMIT=512`, `DEFAULT_MAX_LINES=500`, `TAIL_READ_BYTES=16384`). | OK | Already overridable via `opts` (except `TAIL_READ_BYTES` — consider exposing if needed). |

@@ -112,7 +112,7 @@ All TUI and filesystem calls are fail-open (`pcall`): if `pyro.tui.open`, `pyro.
 
 ## Robust Code Checklist & Audit
 
-ACM follows Pyro's cross-system **`docs/ROBUST_CODE.md`** principles: *no hardcoded limit, validation check, or environment difference should crash or freeze the game.*
+ACM follows Pyro's cross-system **`docs/PYRO_ROBUSTNESS.md`** principles (full doc: **`docs/ACM_ROBUSTNESS.md`**): *no hardcoded limit, validation check, or environment difference should crash or freeze the game.*
 
 ### Checklist (for ACM & games built on ACM)
 - [ ] **Fail-open optional features:** Wrap `pyro.tui`, `pyro.fs`, `pyro.sound`/`pyro.music`, and `io.open` calls in `pcall`.

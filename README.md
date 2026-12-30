@@ -109,4 +109,4 @@ lua5.1 tests/run_all.lua
 Apache-2.0
 
 ## Robust Code
-ACM follows Pyro's **`docs/ROBUST_CODE.md`** reliability principles (fail-open optional features, configurable limits, boundary validation, errors as data, bounded loops). See the **Robust Code Checklist & Audit** section in `MANUAL.md`.
+ACM follows Pyro's **`docs/PYRO_ROBUSTNESS.md`** reliability principles (fail-open optional features, configurable limits, boundary validation, errors as data, bounded loops). See **`docs/ACM_ROBUSTNESS.md`** and the **Robust Code Checklist & Audit** section in `MANUAL.md`.
